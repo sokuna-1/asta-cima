@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASTA CIMA - مشاهدة أفلام ومسلسلات</title>
+    <!-- ربط الأيقونة -->
+    <link rel="icon" type="image/png" href="/asta.png">
+    
+    <style>
+        :root {
+            --bg: #050505;
+            --surface: #121212;
+            --primary: #e50914; /* أحمر هادي */
+            --primary-hover: #b80710;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --border: #262626;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); direction: rtl; }
+        
+        /* Header */
+        header {
+            position: sticky; top: 0; z-index: 50;
+            background: rgba(5, 5, 5, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid var(--primary);
+            display: flex; flex-wrap: wrap; gap: 15px; align-items: center;
+            padding: 15px 20px;
+        }
+        .logo { display: flex; align-items: center; gap: 10px; }
+        .logo img { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--primary); }
+        .logo h1 { font-size: 22px; font-weight: bold; color: #fff; letter-spacing: 1px; }
+        .logo h1 span { color: var(--primary); }
+        
+        .nav-links { display: flex; gap: 15px; flex-wrap: wrap; flex: 1; }
+        .nav-btn {
+            background: transparent; border: none; color: var(--text);
+            font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.3s;
+        }
+        .nav-btn:hover, .nav-btn.active { color: var(--primary); }
+        
+        .search-box { display: flex; gap: 5px; min-width: 250px; }
+        .search-box input {
+            flex: 1; padding: 8px 15px; border-radius: 20px;
+            background: var(--surface); border: 1px solid var(--border);
+            color: #fff; outline: none; transition: 0.3s;
+        }
+        .search-box input:focus { border-color: var(--primary); }
+        .search-box button {
+            padding: 8px 15px; border-radius: 20px; background: var(--primary);
+            color: #fff; border: none; font-weight: bold; cursor: pointer; transition: 0.3s;
+        }
+        .search-box button:hover { background: var(--primary-hover); }
+
+        /* Main Content */
+        main { padding: 20px; max-width: 1400px; margin: 0 auto; min-height: 80vh; }
+        
+        .section-title { font-size: 20px; font-weight: bold; margin: 20px 0 15px 0; border-right: 4px solid var(--primary); padding-right: 10px; }
+        
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px; }
+        .card {
+            background: var(--surface); border-radius: 8px; overflow: hidden;
+            border: 1px solid var(--border); cursor: pointer; transition: 0.3s;
+            display: flex; flex-direction: column; position: relative;
+        }
+        .card:hover { transform: translateY(-5px); border-color: var(--primary); box-shadow: 0 10px 20px rgba(229, 9, 20, 0.2); }
+        .card img { width: 100%; height: 280px; object-fit: cover; background: #000; border-bottom: 1px solid var(--border); }
+        .card-info { padding: 10px; text-align: center; }
+        .card-title { font-size: 14px; font-weight: bold; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .card-year { font-size: 12px; color: var(--muted); }
+
+        /* Loading & Error */
+        #loading { text-align: center; font-size: 20px; margin: 50px; color: var(--primary); display: none; }
+        #error { text-align: center; font-size: 18px; margin: 50px; color: var(--primary); font-weight: bold; display: none; }
+
+        /* Footer */
+        footer {
+            text-align: center; padding: 25px 20px; margin-top: 40px;
+            background: var(--surface); border-top: 2px solid var(--border);
+        }
+        footer .rights { font-size: 16px; font-weight: bold; margin-bottom: 10px; }
+        footer .rights span { color: var(--primary); }
+        footer .dev { font-size: 14px; color: var(--muted); }
+        footer .dev a { color: #fff; text-decoration: none; font-weight: bold; transition: 0.3s; }
+        footer .dev a:hover { color: var(--primary); }
+
+        @media (max-width: 600px) {
+            .grid { grid-template-columns: repeat(2, 1fr); }
+            .nav-links { display: none; } /* نخفي الروابط ونخلي البحث */
+            header { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <img src="/asta.png" alt="ASTA CIMA" onerror="this.style.display='none'">
+        <h1>ASTA <span>CIMA</span></h1>
+    </div>
+    
+    <div class="nav-links">
+        <button class="nav-btn active" onclick="loadCategory('movies', this)">أفلام</button>
+        <button class="nav-btn" onclick="loadCategory('series', this)">مسلسلات</button>
+        <button class="nav-btn" onclick="loadCategory('anime', this)">أنمي</button>
+        <button class="nav-btn" onclick="loadCategory('cartoon', this)">كرتون</button>
+    </div>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="ابحث عن فيلم أو مسلسل..." onkeypress="if(event.key==='Enter') doSearch()">
+        <button onclick="doSearch()">بحث</button>
+    </div>
+</header>
+
+<main>
+    <div id="loading">⏳ جاري التحميل...</div>
+    <div id="error"></div>
+    
+    <h2 class="section-title" id="sectionTitle">أحدث الأفلام المضافة</h2>
+    <div class="grid" id="resultsGrid"></div>
+</main>
+
+<footer>
+    <div class="rights">© 2024 <span>ASTA CIMA</span> | جميع الحقوق محفوظة</div>
+    <div class="dev">تم التطوير بواسطة <a href="https://t.me/ASTAAKG" target="_blank">@ASTAAKG</a></div>
+</footer>
+
+<script>
+    const grid = document.getElementById('resultsGrid');
+    const loading = document.getElementById('loading');
+    const errorDiv = document.getElementById('error');
+    const sectionTitle = document.getElementById('sectionTitle');
+    const searchInput = document.getElementById('searchInput');
+    
+    let currentType = 'movies'; // النوع الافتراضي
+
+    // دالة جلب البيانات من السيرفر بتاعنا
+    async function fetchAPI(params) {
+        loading.style.display = 'block';
+        errorDiv.style.display = 'none';
+        grid.innerHTML = '';
+
+        try {
+            const queryString = new URLSearchParams(params).toString();
+            // بنبعت للسيرفر المحلي
+            const url = `/api/${params.action}?${queryString}`;
+
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            const data = await response.json();
+            if(data.error) throw new Error(data.error);
+
+            renderResults(data);
+
+        } catch (error) {
+            console.error(error);
+            errorDiv.textContent = `❌ فشل الاتصال بالسيرفر: ${error.message}`;
+            errorDiv.style.display = 'block';
+        } finally {
+            loading.style.display = 'none';
+        }
+    }
+
+    // دالة عرض النتائج
+    function renderResults(data) {
+        let posts = [];
+        if (data && data.posts) posts = data.posts;
+        else if (data && data.data) posts = data.data;
+        else if (Array.isArray(data)) posts = data;
+
+        if (posts.length === 0) {
+            grid.innerHTML = '<h3 style="grid-column: 1/-1; text-align:center; color:#888;">لا توجد نتائج</h3>';
+            return;
+        }
+
+        posts.forEach(post => {
+            let imgUrl = post.thumbnail || (post.meta && post.meta.poster) || '';
+            // بروكسي للصور عشان تظهر
+            const safeImg = imgUrl ? `https://images.weserv.nl/?url=${encodeURIComponent(imgUrl)}` : '/asta.png';
+            
+            // تنظيف الاسم من كلمة "مشاهدة فيلم"
+            let cleanTitle = post.title || 'بدون عنوان';
+            cleanTitle = cleanTitle.replace("مشاهدة فيلم ", "").replace(" مشاهدة", "").replace("مترجم", "").trim();
+
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <img src="${safeImg}" alt="${cleanTitle}" loading="lazy">
+                <div class="card-info">
+                    <div class="card-title">${cleanTitle}</div>
+                    <div class="card-year">${post['release-year'] || post.year || ''}</div>
+                </div>
+            `;
+            
+            // لما تدوس على الكارت
+            card.onclick = () => alert(`ID: ${post.id}\nTitle: ${cleanTitle}\nType: ${currentType}`);
+            grid.appendChild(card);
+        });
+    }
+
+    // تحميل قسم معين (أفلام، مسلسلات...)
+    function loadCategory(type, btnElement) {
+        // تلوين الزرار النشط
+        if(btnElement) {
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            btnElement.classList.add('active');
+            sectionTitle.textContent = btnElement.textContent;
+        } else {
+            sectionTitle.textContent = "أحدث الإضافات";
+        }
+        
+        currentType = type;
+        searchInput.value = ''; // مسح البحث
+        fetchAPI({ action: "posts", type: type, page: "1", per_page: "30" });
+    }
+
+    // البحث
+    function doSearch() {
+        const query = searchInput.value.trim();
+        if (!query) return; // لو مفيش كلام متعملش حاجة
+        
+        sectionTitle.textContent = `نتائج البحث عن: ${query}`;
+        // شيل التحديد من الأزرار
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+        
+        fetchAPI({ action: "posts", search: query, page: "1", per_page: "30" });
+    }
+
+    // أول ما الموقع يفتح، حمل الأفلام
+    window.onload = () => loadCategory('movies', null);
+</script>
+
+</body>
+</html>
